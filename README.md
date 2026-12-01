@@ -1,2 +1,20 @@
-# studio-toolz-bassline-sequencer
-Studio Toolz – Generative techno bassline and MIDI step sequencer VST3 plug-in.
+# STUDIO TOOLZ — Bassline Sequencer v0.1.0
+
+First development source build, separate from the Mastering Suite. JUCE 8.0.6, C++17, unique VST3 IDs, intended for universal macOS (Intel and Apple Silicon). `GUI-reference.png` is the approved concept, not a screenshot of a compiled plug-in. The editor implements its grey chassis, dark navy display, grouped controls and silver-edged blue knobs using JUCE drawing. The actual rendered editor still needs visual review on Mac.
+
+## Build on Mac
+Install Xcode Command Line Tools (`xcode-select --install`) and CMake (https://cmake.org/download/). From this extracted directory run `./build-mac.sh`. The script fetches JUCE, builds the VST3, ad-hoc signs it and puts the bundle ZIP in `dist/`. To avoid a local build, create a **new private** GitHub repo, upload these project files including `.github/workflows/macos.yml`, and run **Actions → Build macOS VST3 → Run workflow**. Download the artifact, then unzip the inner macOS archive. No GitHub repo or cloud build has been created for this project by the assistant.
+
+## Install and route (Ableton Live 10.1+)
+Copy `Studio Toolz Bassline Sequencer.vst3` to `~/Library/Audio/Plug-Ins/VST3/` (create it if missing). Enable VST3 system folders in Live preferences and rescan. The build is ad-hoc signed, not Developer ID notarised; macOS may require your explicit approval of a trusted local build. Create a MIDI track containing the sequencer, then a second MIDI track containing the synth. Set the second track's MIDI From to the sequencer track and its lower input chooser to the plug-in; set Monitor In. Start Live transport. The first track intentionally produces silent audio and emits MIDI channel 1. Compatibility with Live's VST3 MIDI routing is a test requirement, not a guarantee. If the device doesn't appear as a MIDI source in Live 10, use MIDI export as a fallback and investigate host compatibility.
+
+## Controls
+- Click notes to toggle a monophonic step; clicking a different pitch sets its note. Right-click removes it. Click the velocity/gate/chance lanes horizontally for a value, slide and lock lanes for toggles. 8/16/32/64-step patterns, 16-step pages. F minor default; five scales; straight and triplet rates; forward/reverse/pendulum/deterministic pseudo-random direction.
+- Generate/Mutate/Fill use seven techno-biased rhythm/pitch algorithms. Density, gate, accent, slide, octave chance, kick safe and locks shape generation; they don't rewrite existing patterns until a generation action. Swing, humanise (velocity), ratchet, legato, key and octave affect playback. Humanise currently changes velocity only, not microtiming. Kick safe excludes quarter-note positions on newly generated unlocked steps at 1/16 straight resolution; it is not a sidechain. Pattern locks override generation. The slide lane overlaps different notes when legato is on; synth glide must be enabled in the receiving instrument.
+- Eight pattern banks store notes; the musical settings are global. Undo/redo for edits in current bank. Saved project state includes all patterns and controls. Run enables host-synced playback. Panic stops playback and sends note-offs/all-notes-off; enable Run again to resume. Bypass passes through incoming MIDI and releases sequenced notes. Export MIDI saves a standard MIDI file, which can be dragged into Live from Finder. Probabilistic playback and export are not guaranteed to be identical.
+- The v0.1.0 editor is fixed at 1200×750. Direct plug-in-to-DAW MIDI drag, host parameter automation, pattern chaining, auto evolution, A/B, MIDI learn, per-step microtiming, and bar-quantised changes are not implemented in this version. No sound engine.
+
+## Validation
+Run `c++ -std=c++17 -Wall -Wextra -pedantic tests/engine_test.cpp -o /tmp/st_engine_test && /tmp/st_engine_test`. These dependency-free smoke tests passed on Linux. They check MIDI event timing, note-off, stop/seek, ratchets, scale mapping and lock preservation. JUCE could not be fetched in the current offline Linux environment; the JUCE wrapper was not compiled and the macOS plug-in and Live routing remain untested. The GitHub workflow will compile and run tests; review any failures before installation.
+
+JUCE is a third-party dependency: review its licensing terms before commercial distribution.

@@ -1,0 +1,27 @@
+name: Build macOS VST3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine tests
+        run: c++ -std=c++17 -Wall -Wextra -pedantic tests/engine_test.cpp -o /tmp/engine_test && /tmp/engine_test
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 3 --target StudioToolzBassline_VST3
+      - name: Package
+        run: |
+          bundle=$(find build -type d -name 'Studio Toolz Bassline Sequencer.vst3' -print -quit)
+          test -n "$bundle"
+          codesign --force --deep --sign - "$bundle"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$bundle" dist/StudioToolzBassline-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudioToolzBassline-macOS
+          path: dist/StudioToolzBassline-macOS.zip
