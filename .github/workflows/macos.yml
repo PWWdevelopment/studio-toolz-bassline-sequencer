@@ -5,7 +5,8 @@ on:
     branches: [main]
 jobs:
   macos:
-    runs-on: macos-15-intel
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Engine tests
@@ -18,10 +19,14 @@ jobs:
         run: |
           bundle=$(find build -type d -name 'Studio Toolz Bassline Sequencer.vst3' -print -quit)
           test -n "$bundle"
+          executable=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$bundle/Contents/Info.plist")
+          xcrun lipo "$bundle/Contents/MacOS/$executable" -verify_arch x86_64 arm64
           codesign --force --deep --sign - "$bundle"
+          codesign --verify --strict "$bundle"
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent "$bundle" dist/StudioToolzBassline-macOS.zip
       - uses: actions/upload-artifact@v4
         with:
           name: StudioToolzBassline-macOS
           path: dist/StudioToolzBassline-macOS.zip
+          if-no-files-found: error
